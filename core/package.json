@@ -1,0 +1,12 @@
+{
+  "name": "carepath-core",
+  "version": "0.1.0",
+  "description": "Plain-code lookup of Sierra Leone health facilities (MoHS + GRID3 data). Facts come from code, not a language model.",
+  "type": "module",
+  "main": "src/core.js",
+  "scripts": {
+    "build-data": "node scripts/build-data.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "license": "MIT"
+}

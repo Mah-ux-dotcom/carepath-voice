@@ -1,0 +1,12 @@
+FID,district,community,facility,fac_name,type,ownership,functional,lat,long,source,source_geo,dhis2_id,geo_date
+1,Bo,Bum Kaku,Bum Kaku MCHP,Bum Kaku,MCHP,Government,Functional,7.505273,-11.877486,DPPI,GPS,fg1YbsySsK4,2016
+2,Bo,Kasse,Kasse MCHP,Kasse,MCHP,Government,Functional,7.53685,-11.91978,DPPI,GPS,d2vcCqeRJJy,2016
+3,Bo,Mano Yorgbo,Mano Yorgbo MCHP,Mano Yorgbo,MCHP,Government,Functional,7.558374,-11.86909,DPPI,GPS,shJl21cKmEL,2016
+4,Bo,Momajo,Momajo CHP,Momajo,CHP,Government,Functional,7.575193,-11.93802,DPPI,GPS,fRJTlzAV68y,2016
+5,Bo,Jimmi,Jimmi CHC,Jimmi,CHC,Government,Functional,7.60609,-11.81584,DPPI,GPS,psVBVk4IYKD,2016
+6,Bo,Test Town,Test Town Hospital,Test Town,HOSPITAL,Government,Functional,7.62,-11.85,TEST,GPS,,2020
+7,Bo,Closed Place,Closed Place CHP,Closed Place,CHP,Government,Non-Functional,7.506,-11.878,TEST,GPS,,2020
+8,Western Area Urban,"Kissy, East",Sample Faith Clinic,Sample Faith,CLINIC,Faith Based,Functional,8.47,-13.2,TEST,GPS,,2020
+9,Western Area Urban,Duplicate,Sample Faith Clinic,Sample Faith,CLINIC,Faith Based,Functional,8.47,-13.2,TEST,GPS,,2020
+10,Kono,Bad Coords,Bad Coords CHP,Bad Coords,CHP,Government,Functional,51.5,-0.12,TEST,GPS,,2020
+11,Kono,Nowhere Known,Ola During Children'S Hospital,Nowhere,HOSPITAL,Government,Functional,0,0,DPPI, ,abc123,0
