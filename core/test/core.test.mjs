@@ -59,7 +59,8 @@ test('locate prefers a community over the district centroid', () => {
   const p = cp.locate("I'm in Kasse, Bo");
   assert.equal(p.how, 'community');
   assert.equal(p.place, 'Kasse');
-  assert.equal(cp.locate('somewhere in Bo').how, 'district');
+  assert.equal(cp.locate('somewhere in Bo').how, 'town');
+  assert.equal(cp.locate('western urban').how, 'district');
   assert.equal(cp.locate('the moon'), null);
 });
 
@@ -89,15 +90,28 @@ test('dataset hash pinning detects tampering', async () => {
   await assert.rejects(loadVerified(json.replace('Jimmi', 'Jimmy'), sha), /hash mismatch/);
 });
 
-const real = new URL('../data/facilities.json', import.meta.url);
+const realDir = [new URL('../data/', import.meta.url), new URL('../../data/', import.meta.url)]
+  .find(u => existsSync(new URL('facilities.json', u))) || new URL('../data/', import.meta.url);
+const real = new URL('facilities.json', realDir);
 test('real dataset (if built) is complete and pinned', { skip: !existsSync(real) }, async () => {
   const text = readFileSync(real, 'utf8');
-  const pinned = readFileSync(new URL('../data/facilities.sha256', import.meta.url), 'utf8');
+  const pinned = readFileSync(new URL('facilities.sha256', realDir), 'utf8');
   const engine = await loadVerified(text, pinned);
   assert.equal(engine.districts.length, 16);
   assert.ok(engine.sourceInfo().count > 1500);
   const fr = engine.nearest(engine.locate('Freetown'), { types: ['HOSPITAL'] });
   assert.equal(fr.length, 3);
+  assert.ok(fr[0].distanceKm < 5, 'a Freetown hospital should be within 5 km of the town centre');
+  assert.equal(engine.search('connaught')[0].name, 'Connaught Hospital');
+  // each district-HQ town finds its own government hospital first
+  for (const [town, hosp] of [['Kambia', 'Kambia Government Hospital'], ['Kabala', 'Kabala Government Hospital'], ['Koidu', 'Koidu Government Hospital']]) {
+    assert.equal(engine.nearest(engine.locate(town), { types: ['HOSPITAL'] })[0].facility.name, hosp);
+  }
+  // every town centre should have a working facility within 10 km
+  for (const town of ['Freetown', 'Makeni', 'Bo', 'Kenema', 'Koidu', 'Kabala', 'Port Loko', 'Kailahun', 'Pujehun', 'Bonthe', 'Moyamba', 'Kambia']) {
+    const [n] = engine.nearest(engine.locate(town));
+    assert.ok(n.distanceKm < 10, `${town}: ${n.facility.name} ${n.distanceKm} km`);
+  }
 });
 
 test('facilities without GPS are searchable but never ranked by distance', () => {

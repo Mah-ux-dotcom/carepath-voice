@@ -24,6 +24,26 @@ export const DISTRICT_ALIASES = {
   kambia: 'Kambia', 'port loko': 'Port Loko', portloko: 'Port Loko',
 };
 
+// Approximate centre points of main towns (district headquarters and large towns).
+export const TOWNS = {
+  freetown: { lat: 8.484, lon: -13.234, district: 'Western Area Urban' },
+  waterloo: { lat: 8.339, lon: -13.071, district: 'Western Area Rural' },
+  makeni: { lat: 8.886, lon: -12.044, district: 'Bombali' },
+  bo: { lat: 7.964, lon: -11.739, district: 'Bo' },
+  kenema: { lat: 7.877, lon: -11.190, district: 'Kenema' },
+  koidu: { lat: 8.644, lon: -10.971, district: 'Kono' },
+  kabala: { lat: 9.589, lon: -11.552, district: 'Koinadugu' },
+  'port loko': { lat: 8.767, lon: -12.787, district: 'Port Loko' },
+  lunsar: { lat: 8.684, lon: -12.535, district: 'Port Loko' },
+  magburaka: { lat: 8.723, lon: -11.949, district: 'Tonkolili' },
+  kailahun: { lat: 8.279, lon: -10.573, district: 'Kailahun' },
+  pujehun: { lat: 7.351, lon: -11.721, district: 'Pujehun' },
+  bonthe: { lat: 7.526, lon: -12.505, district: 'Bonthe' },
+  moyamba: { lat: 8.159, lon: -12.433, district: 'Moyamba' },
+  kambia: { lat: 9.126, lon: -12.918, district: 'Kambia' },
+  kamakwie: { lat: 9.497, lon: -12.240, district: 'Karene' },
+};
+
 // Danger signs: any match means "call the emergency number now" comes first.
 // Short, conservative list (WHO/IMCI-style danger signs). English + common Krio.
 const DANGER = [
@@ -133,7 +153,10 @@ export function createCarePath(data, { emergencyNumber = '112', sha256 = null } 
       const c = norm(f.community);
       return c.length >= 3 && !COMMON_WORDS.has(c) && new RegExp(`(^| )${c}( |$)`).test(t);
     });
-    if (community) return { lat: community.lat, lon: community.lon, how: 'community', place: community.community, district: community.district };
+    // A village that shares a main town's name (e.g. a "Kambia" outside Kambia town) loses to the town.
+    const town = Object.keys(TOWNS).sort((a, b) => b.length - a.length).find(k => new RegExp(`(^| )${k}( |$)`).test(t));
+    if (community && !(town && norm(community.community) === town)) return { lat: community.lat, lon: community.lon, how: 'community', place: community.community, district: community.district };
+    if (town) return { lat: TOWNS[town].lat, lon: TOWNS[town].lon, how: 'town', place: town.replace(/\b\w/g, c => c.toUpperCase()), district: TOWNS[town].district };
     if (d && centroids[d]) return { ...centroids[d], how: 'district', place: d, district: d };
     return null;
   }
