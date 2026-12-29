@@ -126,7 +126,7 @@ export function createDialog({ engine, llm = null, now = () => new Date() }) {
       if (YES.test(said) && !NO.test(said)) {
         actions.push({ type: "sms", text: smsText(s.results, s.place?.name || "you") });
         s.stage = "offer_reminder";
-        return reply("Done, I am sending the text now. Would you like a reminder call tomorrow at eight in the morning? Say yes or no.");
+        return reply("Done, I am sending the text now. Would you like a reminder tomorrow at eight in the morning? Say yes or no.");
       }
       if (NO.test(said)) {
         s.stage = "ask";
@@ -140,10 +140,15 @@ export function createDialog({ engine, llm = null, now = () => new Date() }) {
       if (YES.test(said) && !NO.test(said)) {
         const at = reminderTime();
         const f = s.results[0].facility;
-        actions.push({ type: "reminder", at: at.toISOString(), text: `This is CarePath with your reminder. Your nearest facility is ${f.name} in ${f.community}, ${f.district}. If someone is in danger, call ${EMERGENCY_NUMBER}. Goodbye.` });
+        actions.push({
+          type: "reminder",
+          at: at.toISOString(),
+          text: `This is CarePath with your reminder. Your nearest facility is ${f.name} in ${f.community}, ${f.district}. If someone is in danger, call ${EMERGENCY_NUMBER}. Goodbye.`,
+          sms: `CarePath reminder: ${f.name}, ${f.community}, ${f.district}. Map: https://maps.google.com/?q=${f.lat},${f.lon} Emergency: call ${EMERGENCY_NUMBER}.`,
+        });
         s.stage = "done";
         actions.push({ type: "end", afterSpeech: true });
-        return reply("Okay, I will call you tomorrow at eight in the morning. Take care. Goodbye.");
+        return reply("Okay, I will remind you tomorrow at eight in the morning. Take care. Goodbye.");
       }
       s.stage = "done";
       actions.push({ type: "end", afterSpeech: true });

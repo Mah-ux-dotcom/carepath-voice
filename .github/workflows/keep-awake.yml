@@ -1,0 +1,26 @@
+# Keeps the free Render service awake while judges may be using it, and only then:
+# Render's free plan has about 750 instance hours a month, shared across services.
+# Put the service's public URL (for example https://carepath-voice.onrender.com) in .github/ping-url.txt.
+name: keep-awake
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/ping-url.txt
+          sparse-checkout-cone-mode: false
+      - name: Ping during the judging window (2027-01-26 to 2027-02-17, UTC)
+        run: |
+          today=$(date -u +%F)
+          if [[ "$today" < "2027-01-26" || ! "$today" < "2027-02-17" ]]; then echo "Outside the window ($today)"; exit 0; fi
+          if [ ! -s .github/ping-url.txt ]; then echo "No URL in .github/ping-url.txt yet"; exit 0; fi
+          url=$(head -n1 .github/ping-url.txt | tr -d '[:space:]')
+          curl -fsS --max-time 90 "$url/healthz" && echo " pinged $url"

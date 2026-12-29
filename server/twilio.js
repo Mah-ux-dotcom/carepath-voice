@@ -44,6 +44,7 @@ export function sayTwiml(text) {
  */
 export function twilioFromEnv(env = process.env, fetchImpl = fetch) {
   const sid = env.TWILIO_ACCOUNT_SID, token = env.TWILIO_AUTH_TOKEN, from = env.TWILIO_NUMBER;
+  const messagingService = env.TWILIO_MESSAGING_SERVICE_SID || "";
   const live = Boolean(sid && token && from);
   const sent = [];
   async function post(path, form) {
@@ -62,6 +63,13 @@ export function twilioFromEnv(env = process.env, fetchImpl = fetch) {
     token,
     sent,
     sms: (to, text) => post("Messages.json", { To: to, From: from || "", Body: text }),
+    /** True when Twilio itself can hold a scheduled text (needs a Messaging Service). */
+    canSchedule: Boolean(messagingService),
+    /**
+     * Ask Twilio to send a text at a fixed time. Twilio keeps it, so it survives restarts of
+     * this server. Twilio requires the time to be 15 minutes to 35 days ahead.
+     */
+    scheduleSms: (to, text, sendAt) => post("Messages.json", { To: to, MessagingServiceSid: messagingService, Body: text, ScheduleType: "fixed", SendAt: sendAt }),
     call: (to, twiml) => post("Calls.json", { To: to, From: from || "", Twiml: twiml }),
   };
 }

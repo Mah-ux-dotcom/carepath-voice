@@ -71,6 +71,12 @@ export async function createApp(opts = {}) {
         catch (e) { record({ kind, caller: mask(phone), reply: `SMS failed: ${e.message}` }); }
       }
       if (a.type === "reminder" && phone) {
+        // 1. A text that Twilio holds, so a restart or a sleeping host cannot lose it.
+        if (twilio.canSchedule) {
+          try { await twilio.scheduleSms(phone, a.sms || a.text, a.at); record({ kind, caller: mask(phone), reply: `Reminder text scheduled with Twilio for ${a.at}` }); }
+          catch (e) { record({ kind, caller: mask(phone), reply: `Scheduling the reminder text failed: ${e.message}` }); }
+        }
+        // 2. A spoken reminder call, for callers who don't read, placed by this server.
         reminders.push({ to: phone, at: a.at, text: a.text });
         await saveReminders();
         record({ kind, caller: mask(phone), reply: `Reminder call booked for ${a.at}` });
@@ -102,7 +108,11 @@ export async function createApp(opts = {}) {
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url || "/", "http://local");
-      if (url.pathname === "/healthz") return json(res, 200, { ok: true, facilities: engine.sourceInfo().count, twilio: twilio.live, llm: Boolean(llm) });
+      if (url.pathname === "/healthz") {
+        // A health check (or a keep-awake ping) also runs any reminder that came due while asleep.
+        runDueReminders().catch(() => {});
+        return json(res, 200, { ok: true, facilities: engine.sourceInfo().count, twilio: twilio.live, llm: Boolean(llm) });
+      }
 
       if (url.pathname === "/voice" && req.method === "POST") {
         const raw = await body(req);
@@ -118,7 +128,7 @@ export async function createApp(opts = {}) {
       }
 
       if (url.pathname === "/api/info") {
-        return json(res, 200, { number: env.TWILIO_NUMBER || null, live: twilio.live, llm: Boolean(llm), facilities: engine.sourceInfo().count, greeting: GREETING });
+        return json(res, 200, { number: env.TWILIO_NUMBER || null, live: twilio.live, llm: Boolean(llm), durableReminders: Boolean(twilio.canSchedule), facilities: engine.sourceInfo().count, greeting: GREETING });
       }
       if (url.pathname === "/api/log") return json(res, 200, { log });
 

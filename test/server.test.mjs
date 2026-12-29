@@ -8,7 +8,7 @@ import { signature, validSignature, mask, relayTwiml } from "../server/twilio.js
 import { encodeFrame, decodeFrames, acceptKey } from "../server/ws.js";
 
 const sent = [];
-const fakeTwilio = { live: true, token: "test-token", sms: async (to, text) => sent.push({ kind: "sms", to, text }), call: async (to, twiml) => sent.push({ kind: "call", to, twiml }) };
+const fakeTwilio = { live: true, token: "test-token", canSchedule: true, sms: async (to, text) => sent.push({ kind: "sms", to, text }), scheduleSms: async (to, text, at) => sent.push({ kind: "scheduled", to, text, at }), call: async (to, twiml) => sent.push({ kind: "call", to, twiml }) };
 let clock = new Date("2027-01-20T15:00:00Z");
 const app = await createApp({ env: { PUBLIC_URL: "https://voice.example.com", VOICE_DATA: mkdtempSync(join(tmpdir(), "voice-")) }, twilio: fakeTwilio, llm: null, now: () => clock });
 await new Promise(r => app.server.listen(0, "127.0.0.1", r));
@@ -81,7 +81,7 @@ test("a full call over ConversationRelay: answer, SMS, reminder, end, reminder c
   assert.match(b.token, /sending the text/);
   ws.send(JSON.stringify({ type: "prompt", voicePrompt: "yes", last: true }));
   const c = await next();
-  assert.match(c.token, /tomorrow at eight/);
+  assert.match(c.token, /remind you tomorrow at eight/);
   const end = await next();
   assert.equal(end.type, "end");
   ws.close();
@@ -89,9 +89,16 @@ test("a full call over ConversationRelay: answer, SMS, reminder, end, reminder c
   assert.equal(sent[0].to, "+23275357162");
   assert.match(sent[0].text, /Kenema/);
   assert.equal(app.reminders().length, 1);
+  const scheduled = sent.find(x => x.kind === "scheduled");
+  assert.ok(scheduled, "a durable reminder text is scheduled with Twilio");
+  assert.equal(scheduled.at, "2027-01-21T08:00:00.000Z");
+  assert.match(scheduled.text, /^CarePath reminder: .*Kenema/);
   // the next morning the reminder call goes out, once
   clock = new Date("2027-01-21T08:00:30Z");
-  assert.equal(await app.runDueReminders(), 1);
+  // a keep-awake ping or health check also triggers due reminders
+  await fetch(base + "/healthz");
+  await new Promise(r => setTimeout(r, 100));
+  assert.equal(await app.runDueReminders(), 0, "the health check already placed it");
   assert.equal(sent.at(-1).kind, "call");
   assert.match(sent.at(-1).twiml, /<Say>This is CarePath with your reminder/);
   assert.equal(await app.runDueReminders(), 0);
