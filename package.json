@@ -1,0 +1,12 @@
+{
+  "name": "carepath-voice",
+  "version": "0.1.0",
+  "description": "A phone line (Twilio ConversationRelay) that finds the nearest working health facility in Sierra Leone from the official MoHS + GRID3 list.",
+  "type": "module",
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node --test test/*.test.mjs core/test/*.test.mjs"
+  },
+  "engines": { "node": ">=22" },
+  "license": "MIT"
+}

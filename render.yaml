@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: carepath-voice
+    runtime: node
+    plan: free
+    buildCommand: "echo no build step"
+    startCommand: node server/server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: PUBLIC_URL
+        sync: false
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_NUMBER
+        sync: false
+      - key: LLM_API_KEY
+        sync: false

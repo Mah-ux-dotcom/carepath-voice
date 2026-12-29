@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CarePath Voice: a phone line to the nearest working health facility in Sierra Leone</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%231f7a50%22/%3E%3Cpath d=%22M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z%22 fill=%22white%22/%3E%3C/svg%3E">
+  <style>
+    :root { --care: #2f9e6b; --care-dark: #1f7a50; --tint: #e9f6ef; --ink: #1d2330; --muted: #5a6272; --alert: #d6453d; --line: #dfe3ea; --bg: #f7f8fa; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+    * { box-sizing: border-box; } body { margin: 0; line-height: 1.5; }
+    .wrap { max-width: 1060px; margin: 0 auto; padding: 0 20px; }
+    header { background: #fff; border-bottom: 1px solid var(--line); }
+    .top { display: flex; justify-content: space-between; align-items: center; height: 60px; }
+    .brand { font-weight: 800; font-size: 20px; } .brand span { color: var(--care); }
+    .sos { background: var(--alert); color: #fff; font-weight: 700; padding: 8px 14px; border-radius: 999px; text-decoration: none; }
+    h1 { font-size: clamp(28px, 4.5vw, 44px); line-height: 1.12; margin: 36px 0 10px; letter-spacing: -0.02em; }
+    .lead { color: var(--muted); font-size: 18px; max-width: 760px; }
+    .call { display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: 14px; align-items: center; background: var(--care-dark); color: #fff; border-radius: 16px; padding: 16px 22px; margin: 14px 0 6px; text-decoration: none; }
+    .call strong { font-size: 28px; letter-spacing: .02em; }
+    .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; margin: 24px 0; }
+    .box { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+    h2 { font-size: 20px; margin: 0 0 8px; }
+    ol, ul { padding-left: 20px; } li { margin: 6px 0; }
+    .chat { height: 380px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 6px; background: var(--bg); border-radius: 10px; }
+    .msg { max-width: 85%; overflow-wrap: anywhere; padding: 9px 12px; border-radius: 12px; font-size: 15px; }
+    .msg.bot { background: var(--tint); align-self: flex-start; }
+    .msg.me { background: var(--ink); color: #fff; align-self: flex-end; }
+    .msg.act { background: #fff7e6; border: 1px dashed #e0a800; align-self: flex-start; font-size: 13px; }
+    form { display: flex; gap: 8px; margin-top: 10px; }
+    input { flex: 1; font: inherit; padding: 11px 12px; border: 1px solid #c9ced8; border-radius: 10px; min-width: 0; }
+    button { font: inherit; border: 0; border-radius: 10px; padding: 11px 16px; background: var(--care-dark); color: #fff; font-weight: 700; cursor: pointer; }
+    button.ghost { background: #fff; color: var(--ink); border: 1px solid #c9ced8; font-weight: 600; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .chips button { background: #fff; color: var(--ink); border: 1px solid var(--line); font-weight: 500; font-size: 13px; padding: 6px 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+    td { overflow-wrap: anywhere; }
+    td:first-child { width: 38%; }
+    td { border-top: 1px solid var(--line); padding: 6px 4px; vertical-align: top; }
+    td:first-child { color: var(--muted); }
+    .muted { color: var(--muted); }
+    footer { color: var(--muted); font-size: 13px; padding: 20px 0 40px; }
+    @media (max-width: 820px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+  <header><div class="wrap top"><div class="brand">CarePath <span>Voice</span></div><a class="sos" href="tel:112">Emergency? Call 112</a></div></header>
+  <main class="wrap">
+    <h1>Call it. Say where you are. Find the nearest working clinic.</h1>
+    <p class="lead">Many people in Sierra Leone have a basic phone and no internet. CarePath Voice is a phone line: say your town or village and what you need. It names the nearest working facility from the Ministry of Health's official list of 1,614 facilities, texts you the details, and can call you back with a reminder.</p>
+    <a class="call" id="call" href="#test"><span>Call</span><strong id="number">Number coming soon: use the test chat below</strong></a>
+    <p class="muted" id="mode"></p>
+
+    <div class="grid">
+      <section class="box" id="test">
+        <h2>Try it here without a phone</h2>
+        <p class="muted">This chat uses the same conversation and data as the phone line. Here, the text message and the reminder call are shown instead of sent.</p>
+        <div class="chat" id="chat" aria-live="polite"></div>
+        <form id="f"><input id="t" placeholder="Say something, e.g. I'm in Makeni and my child has a fever" autocomplete="off" aria-label="What you would say on the call"><button>Say</button></form>
+        <div class="chips" id="chips">
+          <button type="button">I'm in Kasse, my baby needs vaccines</button>
+          <button type="button">Nearest hospital to Kabala</button>
+          <button type="button">yes</button>
+          <button type="button">My husband collapsed, we are in Bo</button>
+          <button type="button" class="ghost" id="restart">Start a new call</button>
+        </div>
+      </section>
+
+      <section class="box">
+        <h2>How to test the phone line</h2>
+        <ol>
+          <li>Call the number above. You'll hear a short greeting.</li>
+          <li>Say a town and a need, for example: <i>"I'm in Makeni, where can my wife get antenatal care?"</i></li>
+          <li>Say <i>"yes"</i> to get the details by text message. Say <i>"yes"</i> again to book a reminder call for 8 the next morning.</li>
+          <li>Try a danger sign, for example: <i>"my child is having a fit, we are in Kenema"</i>. The line tells you to call 112 first and texts you the nearest hospital.</li>
+          <li>On a keypad, 1 means yes and 2 means no.</li>
+        </ol>
+        <h2 style="margin-top:16px">What it will not do</h2>
+        <ul>
+          <li>Diagnose, or suggest medicines.</li>
+          <li>Claim services or opening hours. The official list doesn't include them.</li>
+          <li>Guess. Facility names, types and distances come from the official dataset, never from an AI model.</li>
+        </ul>
+        <h2 style="margin-top:16px">Live log</h2>
+        <p class="muted">The latest turns from calls and this page. Phone numbers are masked, and nothing is saved.</p>
+        <table><tbody id="log"></tbody></table>
+      </section>
+    </div>
+  </main>
+  <footer class="wrap">Data: Sierra Leone National Health Facilities Dataset v01, MoHS and GRID3 (CC BY 4.0). Distances are in a straight line. CarePath is not a medical service. In an emergency, call 112.</footer>
+  <script type="module">
+    const chat = document.getElementById("chat");
+    let session = crypto.randomUUID();
+    const add = (cls, text) => { const d = document.createElement("div"); d.className = `msg ${cls}`; d.textContent = text; chat.append(d); chat.scrollTop = chat.scrollHeight; };
+    async function say(text, restart = false) {
+      if (text) add("me", text);
+      const r = await fetch("/api/simulate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ session, text, restart }) });
+      const out = await r.json();
+      if (!r.ok) return add("act", out.error || "Something went wrong.");
+      if (out.say) add("bot", out.say);
+      for (const a of out.actions || []) {
+        if (a.type === "sms") add("act", `📱 Text message sent: ${a.text}`);
+        if (a.type === "reminder") add("act", `⏰ Reminder call booked for ${new Date(a.at).toUTCString()}`);
+        if (a.type === "end") add("act", "Call ended. Press “Start a new call” to try again.");
+      }
+      loadLog();
+    }
+    async function loadLog() {
+      const { log } = await fetch("/api/log").then(r => r.json());
+      const rows = log.slice(0, 12).map(e => { const tr = document.createElement("tr"); const a = document.createElement("td"); a.textContent = `${new Date(e.at).toISOString().slice(11, 19)} · ${e.kind} · ${e.caller}`; const b = document.createElement("td"); b.textContent = (e.said ? `“${e.said}” → ` : "") + e.reply; tr.append(a, b); return tr; });
+      document.getElementById("log").replaceChildren(...rows);
+    }
+    document.getElementById("f").addEventListener("submit", e => { e.preventDefault(); const t = document.getElementById("t"); if (t.value.trim()) say(t.value.trim()); t.value = ""; });
+    document.getElementById("chips").addEventListener("click", e => {
+      if (!(e.target instanceof HTMLButtonElement)) return;
+      if (e.target.id === "restart") { session = crypto.randomUUID(); chat.replaceChildren(); say("", true); return; }
+      say(e.target.textContent);
+    });
+    const info = await fetch("/api/info").then(r => r.json());
+    if (info.number) { document.getElementById("number").textContent = info.number; document.getElementById("call").href = `tel:${info.number.replace(/\s/g, "")}`; }
+    document.getElementById("mode").textContent = info.live ? "" : "The phone number isn't connected yet. The test chat works now.";
+    say("", true);
+    setInterval(loadLog, 4000);
+  </script>
+</body>
+</html>

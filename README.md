@@ -1,15 +1,70 @@
 # CarePath Voice
 
-CarePath Voice is a phone line that anyone in Sierra Leone can call, even without the internet or a smartphone. The caller says where they are and what they need. The line names the nearest **working** health facility, then sends the details by SMS. It is an entry to the Twilio Voice AI challenge, 2027.
+**A phone line that finds the nearest working health facility in Sierra Leone.** You call and say your town or village and what you need. It names the nearest working facility from the Ministry of Health's official list, texts you the details, and can call you back the next morning with a reminder. It works on any phone, with no internet and no smartphone.
 
-> Work in progress. This README grows as milestones land.
+It is an entry to the Twilio Voice AI challenge, Track 1, 2027.
 
-## How it is built
+## Why a phone line
 
-- **Calls:** Twilio ConversationRelay runs the conversation over the phone.
-- **Facts:** the facility, the distance and the type come from `core/` and the Ministry of Health and GRID3 dataset, never from the language model.
-- **Danger signs:** if the caller mentions one, the first thing the line says is "Call 112 now".
-- **Follow-up:** an SMS with the facility details, and an optional reminder call.
+Most people in Sierra Leone have a basic mobile phone. Far fewer have a smartphone with data. When a child is sick or a birth is coming, the usual way to find care is to ask around. The Ministry of Health and GRID3 publish an official list of 1,616 facilities, with each one's location, type and whether it is working (CC BY 4.0). CarePath Voice puts that list behind a phone number.
+
+## What a call sounds like
+
+> **CarePath:** Hello, this is CarePath… Tell me your town or village, and what you need.
+> **Caller:** I'm in Kasse, my baby needs vaccines.
+> **CarePath:** The nearest place for mother and child care is Kasse MCHP, a maternal & child health post in Kasse, Bo district, less than one kilometre away in a straight line. Another option is Ngessehun MCHP, about 3 and a half kilometres away… Would you like me to send this to your phone as a text message?
+> **Caller:** Yes.
+> **CarePath:** Done… Would you like a reminder call tomorrow at eight in the morning?
+
+- **Danger signs come first.** If the caller says something like "collapsed", "not breathing", "fits" or "bleeding a lot", the first words they hear are *"Hang up now and call 112."* The line then names the nearest hospital and texts it to them.
+- **Facts come from code, not AI.** Twilio ConversationRelay handles speech-to-text and text-to-speech. The facility, type and distance always come from `core/` and the official dataset. A language model is optional: it only helps understand a place name that speech-to-text misheard, and its answer still has to match the official list.
+- **Keypad fallback.** 1 means yes and 2 means no.
+- **Honest about limits.** The line never diagnoses, never suggests medicines, and never claims services or opening hours, because the list doesn't include them. Every distance is described as a straight line.
+
+## How it works
+
+```
+Caller ──> Twilio number ──POST /voice──> server (checks X-Twilio-Signature)
+                         <── TwiML <Connect><ConversationRelay url="wss://…/relay?t=one-time-token">
+Twilio ConversationRelay <══ WebSocket /relay ══> dialog.js ──> core/ (MoHS + GRID3 data, SHA-256 pinned)
+                                                       ├─> Twilio SMS (details)
+                                                       └─> reminder store ──> Twilio call next morning
+```
+
+- **Zero dependencies.** Node 22 and its built-in modules only, including a small RFC 6455 WebSocket server in `server/ws.js`.
+- **Security:**
+  - Every `/voice` request must carry a valid Twilio signature.
+  - The relay WebSocket only accepts a one-time token issued by that signed request.
+  - The public log masks phone numbers and is never written to disk.
+- **Test page (`/`):** a chat that runs the same conversation without a phone, plus a live, masked log of calls.
+
+## Run it
+
+```bash
+npm test                      # 31 tests: dialog, WebSocket, signatures, a full simulated call, core
+PORT=8790 ALLOW_UNSIGNED=1 npm start   # local only; open http://localhost:8790
+```
+
+## Connect a Twilio number
+
+1. Deploy the server. Any Node 22 host with WebSockets works; `render.yaml` is included.
+2. Set these environment variables:
+   - `PUBLIC_URL`, for example `https://carepath-voice.onrender.com`
+   - `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_NUMBER`
+   - Optional: `LLM_API_KEY`, plus `LLM_BASE_URL` and `LLM_MODEL` for any OpenAI-compatible API
+3. In the Twilio Console, set the number's **A call comes in** webhook to `POST {PUBLIC_URL}/voice`. ConversationRelay may first ask you to accept Twilio's AI features terms in the Console.
+
+## Layout
+
+```
+server/server.js   HTTP routes, the ConversationRelay socket, reminders, the test-page simulator
+server/dialog.js   the conversation (pure; easy to test)
+server/nlu.js      place and need understanding: rules first, optional LLM
+server/twilio.js   signature checks, SMS, calls, TwiML
+server/ws.js       minimal WebSocket server
+core/, data/       shared CarePath engine and the cleaned, hash-pinned dataset
+public/            the test page
+```
 
 ## Licence
 
