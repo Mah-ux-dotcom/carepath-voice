@@ -30,6 +30,10 @@
     input { flex: 1; font: inherit; padding: 11px 12px; border: 1px solid #c9ced8; border-radius: 10px; min-width: 0; }
     button { font: inherit; border: 0; border-radius: 10px; padding: 11px 16px; background: var(--care-dark); color: #fff; font-weight: 700; cursor: pointer; }
     button.ghost { background: #fff; color: var(--ink); border: 1px solid #c9ced8; font-weight: 600; }
+    .tabs { display: flex; gap: 6px; margin: 4px 0 8px; }
+    .tab { background: #fff; color: var(--ink); border: 1px solid var(--line); font-weight: 600; padding: 8px 12px; }
+    .tab.on { background: var(--care-dark); color: #fff; border-color: var(--care-dark); }
+    .msg.bot.wa { background: #dcf8c6; white-space: pre-wrap; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
     .chips button { background: #fff; color: var(--ink); border: 1px solid var(--line); font-weight: 500; font-size: 13px; padding: 6px 10px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
@@ -45,15 +49,19 @@
 <body>
   <header><div class="wrap top"><div class="brand">CarePath <span>Voice</span></div><a class="sos" href="tel:112">Emergency? Call 112</a></div></header>
   <main class="wrap">
-    <h1>Call it. Say where you are. Find the nearest working clinic.</h1>
-    <p class="lead">Many people in Sierra Leone have a basic phone and no internet. CarePath Voice is a phone line: say your town or village and what you need. It names the nearest working facility from the Ministry of Health's official list of 1,614 facilities, texts you the details, and can call you back with a reminder.</p>
+    <h1>Call it, or WhatsApp it. Say where you are. Find the nearest working clinic.</h1>
+    <p class="lead">Many people in Sierra Leone have a basic phone and no internet. CarePath Voice is a phone line, and a WhatsApp number too: say or type your town or village and what you need. It names the nearest working facility from the Ministry of Health's official list of 1,614 facilities, texts you the details, and can call you back with a reminder.</p>
     <a class="call" id="call" href="#test"><span>Call</span><strong id="number">Number coming soon: use the test chat below</strong></a>
     <p class="muted" id="mode"></p>
 
     <div class="grid">
       <section class="box" id="test">
         <h2>Try it here without a phone</h2>
-        <p class="muted">This chat uses the same conversation and data as the phone line. Here, the text message and the reminder call are shown instead of sent.</p>
+        <div class="tabs" role="tablist" aria-label="Channel">
+          <button type="button" role="tab" class="tab on" data-ch="voice" aria-selected="true">📞 Phone call</button>
+          <button type="button" role="tab" class="tab" data-ch="whatsapp" aria-selected="false">💬 WhatsApp</button>
+        </div>
+        <p class="muted" id="ch-note">This chat uses the same conversation and data as the phone line. Here, the text message and the reminder call are shown instead of sent.</p>
         <div class="chat" id="chat" aria-live="polite"></div>
         <form id="f"><input id="t" placeholder="Say something, e.g. I'm in Makeni and my child has a fever" autocomplete="off" aria-label="What you would say on the call"><button>Say</button></form>
         <div class="chips" id="chips">
@@ -90,13 +98,14 @@
   <script type="module">
     const chat = document.getElementById("chat");
     let session = crypto.randomUUID();
+    let channel = "voice";
     const add = (cls, text) => { const d = document.createElement("div"); d.className = `msg ${cls}`; d.textContent = text; chat.append(d); chat.scrollTop = chat.scrollHeight; };
     async function say(text, restart = false) {
       if (text) add("me", text);
-      const r = await fetch("/api/simulate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ session, text, restart }) });
+      const r = await fetch("/api/simulate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ session, text, restart, channel }) });
       const out = await r.json();
       if (!r.ok) return add("act", out.error || "Something went wrong.");
-      if (out.say) add("bot", out.say);
+      if (out.say) add(channel === "whatsapp" ? "bot wa" : "bot", out.say);
       for (const a of out.actions || []) {
         if (a.type === "sms") add("act", `📱 Text message sent: ${a.text}`);
         if (a.type === "reminder") add("act", `⏰ Reminder call booked for ${new Date(a.at).toUTCString()}`);
@@ -109,6 +118,14 @@
       const rows = log.slice(0, 12).map(e => { const tr = document.createElement("tr"); const a = document.createElement("td"); a.textContent = `${new Date(e.at).toISOString().slice(11, 19)} · ${e.kind} · ${e.caller}`; const b = document.createElement("td"); b.textContent = (e.said ? `“${e.said}” → ` : "") + e.reply; tr.append(a, b); return tr; });
       document.getElementById("log").replaceChildren(...rows);
     }
+    for (const t of document.querySelectorAll(".tab")) t.addEventListener("click", () => {
+      channel = t.dataset.ch;
+      for (const o of document.querySelectorAll(".tab")) { o.classList.toggle("on", o === t); o.setAttribute("aria-selected", String(o === t)); }
+      document.getElementById("ch-note").textContent = channel === "whatsapp"
+        ? "WhatsApp version: written replies with a map link, so there's nothing to text afterwards. On Twilio, the same server answers real WhatsApp messages at /whatsapp."
+        : "This chat uses the same conversation and data as the phone line. Here, the text message and the reminder call are shown instead of sent.";
+      session = crypto.randomUUID(); chat.replaceChildren(); say("", true);
+    });
     document.getElementById("f").addEventListener("submit", e => { e.preventDefault(); const t = document.getElementById("t"); if (t.value.trim()) say(t.value.trim()); t.value = ""; });
     document.getElementById("chips").addEventListener("click", e => {
       if (!(e.target instanceof HTMLButtonElement)) return;

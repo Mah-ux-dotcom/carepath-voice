@@ -28,6 +28,7 @@ Most people in Sierra Leone have a basic mobile phone. Far fewer have a smartpho
 
   The optional AI helper is told to expect Krio mixes too. Replies are in plain English.
 - **Keypad fallback.** 1 means yes and 2 means no.
+- **WhatsApp too.** WhatsApp is where most people in Sierra Leone already are. The same server answers WhatsApp (and plain SMS) messages at `/whatsapp`, with the same understanding and the same data. Replies are short and written, with a map link, so there's nothing to text afterwards. An emergency still comes first. The test page has a **Phone call / WhatsApp** switch so you can try both.
 - **Honest about limits.** The line never diagnoses, never suggests medicines, and never claims services or opening hours, because the list doesn't include them. Every distance is described as a straight line.
 
 ## How it works
@@ -50,7 +51,7 @@ Twilio ConversationRelay <══ WebSocket /relay ══> dialog.js ──> core
 ## Run it
 
 ```bash
-npm test                      # 33 tests: dialog, WebSocket, signatures, a full simulated call, core
+npm test                      # 35 tests: dialog, WebSocket, signatures, a full simulated call, core
 PORT=8790 ALLOW_UNSIGNED=1 npm start   # local only; open http://localhost:8790
 ```
 
@@ -61,9 +62,10 @@ PORT=8790 ALLOW_UNSIGNED=1 npm start   # local only; open http://localhost:8790
    - `PUBLIC_URL`, for example `https://carepath-voice.onrender.com`
    - `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_NUMBER`
    - Optional: `LLM_API_KEY`, plus `LLM_BASE_URL` and `LLM_MODEL` for any OpenAI-compatible API
-3. In the Twilio Console, set the number's **A call comes in** webhook to `POST {PUBLIC_URL}/voice`, with exactly that URL. The signature check uses it, so leave off any trailing slash or extra query. ConversationRelay may first ask you to accept Twilio's AI features terms in the Console.
-4. Recommended: create a Messaging Service that holds the number, and set `TWILIO_MESSAGING_SERVICE_SID`. Reminders then also go out as a text that **Twilio schedules and keeps**, so a restart or a sleeping free host can't lose them. The spoken reminder call is placed by this server as well.
-5. Free hosts sleep when idle. The `keep-awake` workflow pings `/healthz` only during the judging window, which also runs any reminder that came due. To turn it on, put the public URL in `.github/ping-url.txt`.
+3. For WhatsApp: in the Twilio Console's WhatsApp sandbox, or on an approved WhatsApp sender, set **When a message comes in** to `POST {PUBLIC_URL}/whatsapp`. The same URL works for SMS on the number.
+4. In the Twilio Console, set the number's **A call comes in** webhook to `POST {PUBLIC_URL}/voice`, with exactly that URL. The signature check uses it, so leave off any trailing slash or extra query. ConversationRelay may first ask you to accept Twilio's AI features terms in the Console.
+5. Recommended: create a Messaging Service that holds the number, and set `TWILIO_MESSAGING_SERVICE_SID`. Reminders then also go out as a text that **Twilio schedules and keeps**, so a restart or a sleeping free host can't lose them. The spoken reminder call is placed by this server as well.
+6. Free hosts sleep when idle. The `keep-awake` workflow pings `/healthz` only during the judging window, which also runs any reminder that came due. To turn it on, put the public URL in `.github/ping-url.txt`.
 
 ## Layout
 

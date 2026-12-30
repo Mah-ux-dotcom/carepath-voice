@@ -73,3 +73,8 @@ export function twilioFromEnv(env = process.env, fetchImpl = fetch) {
     call: (to, twiml) => post("Calls.json", { To: to, From: from || "", Twiml: twiml }),
   };
 }
+
+/** TwiML that replies to an incoming WhatsApp or SMS message. */
+export function messageTwiml(text) {
+  return `<?xml version="1.0" encoding="UTF-8"?><Response><Message>${xmlEscape(text)}</Message></Response>`;
+}

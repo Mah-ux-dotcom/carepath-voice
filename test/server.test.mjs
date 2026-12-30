@@ -122,3 +122,23 @@ test("the test page simulator runs the same conversation without sending anythin
   assert.match(await home.text(), /CarePath Voice/);
   assert.equal((await fetch(base + "/../server/server.js")).status, 404);
 });
+
+test("/whatsapp: signed messages get a TwiML reply; unsigned are refused; numbers stay masked", async () => {
+  const form = { From: "whatsapp:+23275357162", To: "whatsapp:+14155238886", Body: "I'm in Bo, nearest hospital please" };
+  const bad = await fetch(base + "/whatsapp", { method: "POST", body: new URLSearchParams(form) });
+  assert.equal(bad.status, 403);
+  const post = async f => {
+    const sig = signature("test-token", "https://voice.example.com/whatsapp", f);
+    const r = await fetch(base + "/whatsapp", { method: "POST", headers: { "x-twilio-signature": sig, "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(f) });
+    return { status: r.status, xml: await r.text() };
+  };
+  const hi = await post({ ...form, From: "whatsapp:+23288000001", Body: "Hello" });
+  assert.match(hi.xml, /<Message>Hello, this is CarePath/);
+  const r = await post(form);
+  assert.equal(r.status, 200);
+  assert.match(r.xml, /^<\?xml.*<Response><Message>Nearest hospital:\n\*Bo Government Hospital\*/s);
+  assert.match(r.xml, /maps\.google\.com\/\?q=[\d.-]+,[\d.-]+/);
+  const { log } = await fetch(base + "/api/log").then(x => x.json());
+  assert.ok(log.some(e => e.kind === "whatsapp"));
+  assert.ok(!JSON.stringify(log).includes("75357162"));
+});

@@ -40,7 +40,21 @@ export function smsText(results, place) {
  * Start a conversation.
  * @param {{engine: any, llm?: any, now?: () => Date}} deps
  */
-export function createDialog({ engine, llm = null, now = () => new Date() }) {
+export const CHAT_GREETING =
+  "Hello, this is CarePath 🏥 Tell me your town or village and what you need, for example: \"I'm in Makeni, my child is sick\". " +
+  `If someone is in danger right now, call ${EMERGENCY_NUMBER}.`;
+
+const mapLink = f => `https://maps.google.com/?q=${f.lat},${f.lon}`;
+const chatKm = km => (km < 1 ? "under 1 km" : `about ${km} km`);
+
+/**
+ * Start a conversation.
+ * channel "voice": a phone call (spoken replies, SMS offer, reminder call, hang up).
+ * channel "chat": WhatsApp or SMS (short written replies with map links; never hangs up).
+ * @param {{engine: any, llm?: any, now?: () => Date, channel?: "voice" | "chat"}} deps
+ */
+export function createDialog({ engine, llm = null, now = () => new Date(), channel = "voice" }) {
+  const chat = channel === "chat";
   const s = {
     stage: "ask", // ask | offer_sms | offer_reminder | done
     tries: 0,
@@ -95,6 +109,7 @@ export function createDialog({ engine, llm = null, now = () => new Date() }) {
     if (!said) return reply("Sorry, I didn't hear anything. Please tell me your town or village.");
 
     if (BYE.test(said) && !engine.detectEmergency(said)) {
+      if (chat) { s.stage = "ask"; s.tries = 0; return reply(`Take care. Message me again any time. Emergency: call ${EMERGENCY_NUMBER}.`); }
       s.stage = "done";
       actions.push({ type: "end" });
       return reply("Thank you for calling CarePath. Take care. Goodbye.");
@@ -105,6 +120,17 @@ export function createDialog({ engine, llm = null, now = () => new Date() }) {
       s.emergency = true;
       const point = engine.locate(said) || s.place?.point;
       const placeName = point ? point.place : null;
+      if (chat) {
+        let text = `🚨 This sounds like an emergency. Call ${EMERGENCY_NUMBER} now for an ambulance.`;
+        const [h] = point ? engine.nearest(point, { limit: 1, types: ["HOSPITAL"] }) : [];
+        if (h) {
+          s.place = { name: placeName, point }; s.results = [h]; s.need = "hospital";
+          text += `\n\nNearest hospital: ${h.facility.name}, ${h.facility.community}, ${h.facility.district} (${chatKm(h.distanceKm)}, straight line).\nMap: ${mapLink(h.facility)}`;
+        } else {
+          text += "\n\nTell me your town or village and I will name the nearest hospital.";
+        }
+        return reply(text);
+      }
       let text = `This sounds like an emergency. Hang up now and call ${EMERGENCY_NUMBER} for an ambulance.`;
       if (point) {
         const hospitals = engine.nearest(point, { limit: 2, types: ["HOSPITAL"] });
@@ -161,6 +187,9 @@ export function createDialog({ engine, llm = null, now = () => new Date() }) {
     const point = intent.place ? engine.locate(intent.place) : null;
     if (!point) {
       s.tries += 1;
+      if (chat) {
+        return reply("I couldn't find that place in the official facility list. Please send the nearest town or village, for example Makeni, Bo, Kenema or Kasse.");
+      }
       if (s.tries >= MAX_TRIES) {
         s.stage = "done";
         actions.push({ type: "end", afterSpeech: true });
@@ -175,10 +204,20 @@ export function createDialog({ engine, llm = null, now = () => new Date() }) {
     if (!results.length) return reply("Sorry, I could not find a working facility near there. Please try the nearest big town.");
     s.place = { name: point.place, point };
     s.results = results;
+    if (chat) {
+      const [a, b] = results;
+      const label = r => TYPE_INFO[r.facility.type]?.label || r.facility.type;
+      const lead = s.need === "hospital" ? "Nearest hospital" : s.need === "mother_child" ? "Nearest for mother & child care" : "Nearest working facility";
+      let text = `${lead}:\n*${a.facility.name}*, ${label(a)}\n${a.facility.community}, ${a.facility.district} · ${chatKm(a.distanceKm)} (straight line)\nMap: ${mapLink(a.facility)}`;
+      if (b) text += `\n\nAlso: ${b.facility.name}, ${chatKm(b.distanceKm)}`;
+      if (point.how === "district") text += `\n\n(Measured from the middle of ${point.place} district. Send a town or village for a closer answer.)`;
+      text += `\n\nPlease call ahead if you can. Emergency: call ${EMERGENCY_NUMBER}.\nData: Ministry of Health & GRID3.`;
+      return reply(text);
+    }
     s.stage = "offer_sms";
     const where = point.how === "district" ? ` I measured from the middle of ${point.place} district; say a town or village for a closer answer.` : "";
     return reply(`${answer(results, point.place, s.need)}${where} Would you like me to send this to your phone as a text message?`);
   }
 
-  return { hear, state: s, greeting: GREETING, source: SOURCE_LINE };
+  return { hear, state: s, greeting: chat ? CHAT_GREETING : GREETING, source: SOURCE_LINE };
 }

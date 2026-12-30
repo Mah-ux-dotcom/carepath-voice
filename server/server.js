@@ -8,10 +8,10 @@ import { join, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomBytes } from "node:crypto";
 import { loadVerified } from "../core/src/core.js";
-import { createDialog, GREETING, EMERGENCY_NUMBER } from "./dialog.js";
+import { createDialog, GREETING, CHAT_GREETING, EMERGENCY_NUMBER } from "./dialog.js";
 import { llmFromEnv } from "./nlu.js";
 import { upgrade } from "./ws.js";
-import { twilioFromEnv, validSignature, relayTwiml, sayTwiml, mask } from "./twilio.js";
+import { twilioFromEnv, validSignature, relayTwiml, sayTwiml, messageTwiml, mask } from "./twilio.js";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const PUBLIC = join(ROOT, "public");
@@ -93,6 +93,19 @@ export async function createApp(opts = {}) {
     return t;
   }
 
+  // ---- WhatsApp / SMS chats, one short-lived conversation per sender ----
+  const chats = new Map();
+  function chatFor(from) {
+    let c = chats.get(from);
+    if (!c || Date.now() - c.at > 30 * 60000) {
+      c = { dialog: createDialog({ engine, llm, now, channel: "chat" }), at: Date.now(), fresh: true };
+      chats.set(from, c);
+    }
+    c.at = Date.now();
+    for (const [k, v] of chats) if (Date.now() - v.at > 30 * 60000) chats.delete(k);
+    return c;
+  }
+
   // ---- text simulator sessions for the test page ----
   const sims = new Map();
   let simCount = 0, simWindow = Date.now();
@@ -127,6 +140,23 @@ export async function createApp(opts = {}) {
         return send(res, 200, "text/xml", relayTwiml({ wsUrl, greeting: GREETING }));
       }
 
+      if (url.pathname === "/whatsapp" && req.method === "POST") {
+        // Twilio sends WhatsApp (and SMS) messages here. Same signature check as /voice.
+        const raw = await body(req);
+        const params = Object.fromEntries(new URLSearchParams(raw));
+        if (!allowUnsigned && !validSignature(twilio.token, req.headers["x-twilio-signature"], `${publicUrl}${req.url}`, params)) {
+          return send(res, 403, "text/plain", "Invalid Twilio signature");
+        }
+        const from = String(params.From || "");
+        const text = String(params.Body || "").slice(0, 600);
+        const c = chatFor(from);
+        const greet = c.fresh && /^\s*(hi|hello|hey|start|kushe|kushɛ|how di bɔdi|good (morning|afternoon|evening))\W*$/i.test(text);
+        c.fresh = false;
+        const out = greet ? { say: CHAT_GREETING } : await c.dialog.hear(text);
+        record({ kind: from.startsWith("whatsapp:") ? "whatsapp" : "sms", caller: mask(from.replace("whatsapp:", "")), said: text, reply: out.say });
+        return send(res, 200, "text/xml", messageTwiml(out.say));
+      }
+
       if (url.pathname === "/api/info") {
         return json(res, 200, { number: env.TWILIO_NUMBER || null, live: twilio.live, llm: Boolean(llm), durableReminders: Boolean(twilio.canSchedule), facilities: engine.sourceInfo().count, greeting: GREETING });
       }
@@ -141,10 +171,11 @@ export async function createApp(opts = {}) {
         if (!id) return json(res, 400, { error: "Missing session" });
         let sim = sims.get(id);
         if (!sim || data.restart) {
-          sim = { dialog: createDialog({ engine, llm, now }), at: Date.now(), sms: [] };
+          const channel = data.channel === "whatsapp" ? "chat" : "voice";
+          sim = { dialog: createDialog({ engine, llm, now, channel }), at: Date.now(), sms: [] };
           sims.set(id, sim);
           for (const [k, v] of sims) if (Date.now() - v.at > 30 * 60000) sims.delete(k);
-          if (!data.text) return json(res, 200, { say: GREETING, actions: [], stage: "ask" });
+          if (!data.text) return json(res, 200, { say: channel === "chat" ? CHAT_GREETING : GREETING, actions: [], stage: "ask" });
         }
         sim.at = Date.now();
         const text = String(data.text || "").slice(0, 400);

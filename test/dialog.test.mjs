@@ -140,3 +140,19 @@ test("'a de go' (I'm going) does not end the call", async () => {
   assert.ok(!r.actions.some(a => a.type === "end"));
   assert.match(r.say, /nearest hospital/i);
 });
+
+test("WhatsApp/SMS chat: written answers with map links, emergency first, never hangs up", async () => {
+  const d = createDialog({ engine, now: at, channel: "chat" });
+  const a = await d.hear("a de na Makeni, mi pikin sik");
+  assert.match(a.say, /^Nearest for mother & child care:\n\*/);
+  assert.match(a.say, /Map: https:\/\/maps\.google\.com\/\?q=/);
+  assert.match(a.say, /Emergency: call 112/);
+  assert.equal(a.actions.length, 0, "chat replies carry the details themselves: no SMS or hang-up actions");
+  const e = await d.hear("she is not breathing, we are in Kenema");
+  assert.match(e.say, /^🚨 This sounds like an emergency\. Call 112 now/);
+  assert.match(e.say, /Nearest hospital: Kenema Government Hospital/);
+  for (let i = 0; i < 4; i++) assert.match((await d.hear("nowhere land")).say, /couldn't find that place/);
+  const bye = await d.hear("bye");
+  assert.equal(bye.actions.length, 0);
+  assert.match((await d.hear("Kabala hospital")).say, /Kabala Government Hospital/, "the chat keeps working after goodbye");
+});
