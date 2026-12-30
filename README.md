@@ -20,6 +20,13 @@ Most people in Sierra Leone have a basic mobile phone. Far fewer have a smartpho
 
 - **Danger signs come first.** If the caller says something like "collapsed", "not breathing", "fits" or "bleeding a lot", the first words they hear are *"Hang up now and call 112."* The line then names the nearest hospital and texts it to them.
 - **Facts come from code, not AI.** Twilio ConversationRelay handles speech-to-text and text-to-speech. The facility, type and distance always come from `core/` and the official dataset. A language model is optional: it only helps understand a place name that speech-to-text misheard, and its answer still has to match the official list.
+- **Krio and Krio-English.** The line understands common Krio:
+  - Places: "a de na Makeni".
+  - Needs: "mi pikin sik", "i get belle", "vaksin", "ɔspitul".
+  - Danger signs: "i fɔdɔm", "fit de ketch am", "blɔd de kam", "i nɔ de brɛt".
+  - Yes and no: "ehe", "ɔya" and "nɔ".
+
+  The optional AI helper is told to expect Krio mixes too. Replies are in plain English.
 - **Keypad fallback.** 1 means yes and 2 means no.
 - **Honest about limits.** The line never diagnoses, never suggests medicines, and never claims services or opening hours, because the list doesn't include them. Every distance is described as a straight line.
 
@@ -43,7 +50,7 @@ Twilio ConversationRelay <══ WebSocket /relay ══> dialog.js ──> core
 ## Run it
 
 ```bash
-npm test                      # 31 tests: dialog, WebSocket, signatures, a full simulated call, core
+npm test                      # 46 tests: dialog, WebSocket, signatures, a full simulated call, core
 PORT=8790 ALLOW_UNSIGNED=1 npm start   # local only; open http://localhost:8790
 ```
 

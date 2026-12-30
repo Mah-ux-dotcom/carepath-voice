@@ -5,8 +5,8 @@
 // supplies facts: its place name still has to match the official facility list.
 
 const NEEDS = [
-  ["hospital", /\b(hospital|surgery|operation|accident|broken|fracture|injur|wound|very sick|serious|x-?ray|admit)/i],
-  ["mother_child", /\b(pregnan|antenatal|ante-natal|labou?r|deliver|midwife|baby|babies|newborn|infant|child|children|pikin|vaccin|immuni[sz]|under.?five|breastfeed)/i],
+  ["hospital", /(?<!\p{L})(hospital|ɔspitul|ospitul|osipitul|ospital|surgery|operation|accident|broken|fracture|injur|wound|very sick|serious|x-?ray|admit|sik bad|bad sik)/iu],
+  ["mother_child", /(?<!\p{L})(pregnan|antenatal|ante-natal|labou?r|deliver|midwife|baby|babies|newborn|infant|child|children|pikin|vaccin|vaksin|injɛkshɔn|immuni[sz]|under.?five|breastfeed|belle|bɛlɛ|bele|wan born|titi|bɔbɔ)/iu],
 ];
 
 /** Guess the need from the caller's words. */
@@ -60,7 +60,7 @@ export function llmFromEnv(env = process.env) {
             temperature: 0,
             response_format: { type: "json_object" },
             messages: [
-              { role: "system", content: "A caller in Sierra Leone is asking for a health facility. Speech-to-text may have misspelled place names. Reply only with JSON: {\"place\": the town, village, community or district they are in, spelled as it is usually written in Sierra Leone, or null; \"need\": \"hospital\" for emergencies, injuries, surgery or very sick people, \"mother_child\" for pregnancy, birth, babies, children or vaccination, otherwise \"any\"}. Do not add anything else." },
+              { role: "system", content: "A caller in Sierra Leone is asking for a health facility. They may speak Krio or mix Krio and English (\"a de na Makeni\" = I am in Makeni; \"mi pikin sik\" = my child is sick; \"i get belle\" = she is pregnant). Speech-to-text may have misspelled place names and Krio words. Reply only with JSON: {\"place\": the town, village, community or district they are in, spelled as it is usually written in Sierra Leone, or null; \"need\": \"hospital\" for emergencies, injuries, surgery or very sick people, \"mother_child\" for pregnancy, birth, babies, children or vaccination, otherwise \"any\"}. Do not add anything else." },
               { role: "user", content: text.slice(0, 500) },
             ],
           }),

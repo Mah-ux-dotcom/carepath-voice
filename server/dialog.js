@@ -12,9 +12,9 @@ export const GREETING =
   `If someone is in danger right now, hang up and call ${EMERGENCY_NUMBER}. ` +
   "Tell me your town or village, and what you need.";
 
-const YES = /\b(yes|yeah|yep|yah|ya|sure|ok|okay|please|send|go ahead|do it|correct|right)\b/i;
-const NO = /\b(no|nope|nah|don'?t|do not|not now|no thanks|nothing)\b/i;
-const BYE = /\b(bye|goodbye|good bye|that'?s all|that is all|thank you,? bye|hang up)\b/i;
+const YES = /(?<!\p{L})(yes|yeah|yep|yah|ya|sure|ok|okay|please|send|go ahead|do it|correct|right|ehe|ehn|ɔya|oya|na so)(?!\p{L})/iu;
+const NO = /(?<!\p{L})(no|nope|nah|don'?t|do not|not now|no thanks|nothing|nɔ|a nɔ want|lɛf am)(?!\p{L})/iu;
+const BYE = /(?<!\p{L})(bye|goodbye|good bye|that'?s all|that is all|thank you,? bye|hang up|bai)(?!\p{L})/iu;
 const MAX_TRIES = 3;
 
 /** Words for distances on the phone: "about 2 kilometres", "less than 1 kilometre". */

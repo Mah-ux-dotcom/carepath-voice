@@ -112,3 +112,31 @@ test("SMS for two facilities stays short and includes 112", () => {
   assert.match(t, /call 112/);
   assert.ok(t.length <= 306);
 });
+
+test("Krio and Krio-English mixes: place, need, danger signs, yes and no", async () => {
+  assert.equal(needFrom("mi pikin sik"), "mother_child");
+  assert.equal(needFrom("i get belle"), "mother_child");
+  assert.equal(needFrom("we need ɔspitul"), "hospital");
+  for (const s of ["i fɔdɔm na di rod", "fit de ketch am", "blɔd de kam plenty", "di pikin nɔ de brɛt", "snek bit am"]) {
+    assert.ok(engine.detectEmergency(s), s);
+  }
+  for (const s of ["a de na Makeni", "mi pikin sik", "i get belle"]) assert.ok(!engine.detectEmergency(s), s);
+  const d = call();
+  const a = await d.hear("A de na Makeni, mi pikin sik");
+  assert.match(a.say, /mother and child care/);
+  assert.match(a.say, /Makeni|Bombali/);
+  const b = await d.hear("ehe");
+  assert.equal(b.actions[0].type, "sms");
+  const c = await d.hear("nɔ");
+  assert.ok(c.actions.some(x => x.type === "end"));
+  const e = await call().hear("mi papa fɔdɔm, wi de na Kenema");
+  assert.match(e.say, /^This sounds like an emergency\. Hang up now and call 112/);
+  assert.match(e.say, /Kenema/);
+});
+
+test("'a de go' (I'm going) does not end the call", async () => {
+  const d = call();
+  const r = await d.hear("a de go na ɔspitul, wi de na Bo");
+  assert.ok(!r.actions.some(a => a.type === "end"));
+  assert.match(r.say, /nearest hospital/i);
+});

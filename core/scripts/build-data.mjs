@@ -52,7 +52,10 @@ export function clean(records) {
     const type = (r.type || '').toUpperCase();
     if (!TYPES.includes(type)) report.unknownType.push(`${r.FID} ${name} (${r.type})`);
     out.push({
-      id: r.dhis2_id || `grid3-${r.FID}`,
+      // The dataset's row id is unique. DHIS2 ids are not: 119 rows say "No Data", and a
+      // hospital and its under-fives clinic can share one. Keep the DHIS2 id separately.
+      id: `grid3-${r.FID}`,
+      dhis2Id: r.dhis2_id && !/^no data$/i.test(r.dhis2_id) ? r.dhis2_id : null,
       name,
       community: tidy(r.community || ''),
       district: tidy(r.district || ''),

@@ -58,6 +58,12 @@ const DANGER = [
   /labou?r .*(bleed|fit|convuls|hours)|baby (stuck|not coming)|pregnan\w* .*(bleed|fit|convuls|severe headache)/,
   /accident|hit by (a )?(car|okada|bike)|gunshot|stab/,
   /suicid|kill (my|him|her)self|end (my|his|her) life/,
+  // Krio, as people say it and as speech-to-text may spell it.
+  /(?<!\p{L})(fɔdɔm|fodom|fodɔm|fɔdom)(?!\p{L})/u,
+  /(?<!\p{L})(fit|shek|shake)s? (de|dey|they|di) (ketch|catch|hol|hold)/u,
+  /(?<!\p{L})(blɔd|blod|blood) (de|dey|they) (kam|cam|come|rɔn|run)/u,
+  /(?<!\p{L})(nɔ|no) (de|dey|they) (brɛt|bret|breath|breathe|wek|wake)/u,
+  /(?<!\p{L})(snek|snake) (bit|bite|beat)/u,
 ];
 
 const norm = s => (s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')

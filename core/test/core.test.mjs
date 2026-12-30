@@ -98,6 +98,9 @@ test('real dataset (if built) is complete and pinned', { skip: !existsSync(real)
   const pinned = readFileSync(new URL('facilities.sha256', realDir), 'utf8');
   const engine = await loadVerified(text, pinned);
   assert.equal(engine.districts.length, 16);
+  const ids = engine.filterFacilities({ functionalOnly: false }).map(f => f.id);
+  assert.equal(new Set(ids).size, ids.length, "facility ids must be unique");
+  assert.ok(!ids.includes("No Data"));
   assert.ok(engine.sourceInfo().count > 1500);
   const fr = engine.nearest(engine.locate('Freetown'), { types: ['HOSPITAL'] });
   assert.equal(fr.length, 3);
