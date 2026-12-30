@@ -4,6 +4,8 @@
 
 It is an entry to the Twilio Voice AI challenge, Track 1, 2027.
 
+**Test page (no phone needed):** https://carepath-voice.onrender.com. It runs the same conversation as the phone line. It's hosted on a free plan, so the first visit after a quiet spell can take about a minute to wake up.
+
 ## Why a phone line
 
 Most people in Sierra Leone have a basic mobile phone. Far fewer have a smartphone with data. When a child is sick or a birth is coming, the usual way to find care is to ask around. The Ministry of Health and GRID3 publish an official list of 1,616 facilities, with each one's location, type and whether it is working (CC BY 4.0). CarePath Voice puts that list behind a phone number.
