@@ -50,7 +50,7 @@ Twilio ConversationRelay <══ WebSocket /relay ══> dialog.js ──> core
 ## Run it
 
 ```bash
-npm test                      # 46 tests: dialog, WebSocket, signatures, a full simulated call, core
+npm test                      # 33 tests: dialog, WebSocket, signatures, a full simulated call, core
 PORT=8790 ALLOW_UNSIGNED=1 npm start   # local only; open http://localhost:8790
 ```
 
