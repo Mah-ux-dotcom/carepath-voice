@@ -31,6 +31,10 @@ Most people in Sierra Leone have a basic mobile phone. Far fewer have a smartpho
 - **WhatsApp too.** WhatsApp is where most people in Sierra Leone already are. The same server answers WhatsApp (and plain SMS) messages at `/whatsapp`, with the same understanding and the same data. Replies are short and written, with a map link, so there's nothing to text afterwards. An emergency still comes first. The test page has a **Phone call / WhatsApp** switch so you can try both.
 - **Honest about limits.** The line never diagnoses, never suggests medicines, and never claims services or opening hours, because the list doesn't include them. Every distance is described as a straight line.
 
+## Built for Sierra Leone, ready for other countries
+
+Everything country-specific (emergency number, towns, facility types, local-language danger words, data credit) lives in one country profile. Tests run the engine on a made-up second country to prove that no Sierra Leone fact is hard-coded. GRID3 publishes the same kind of open facility list for many countries. See [COUNTRIES.md](COUNTRIES.md) for how to add one.
+
 ## How it works
 
 ```
@@ -51,7 +55,7 @@ Twilio ConversationRelay <══ WebSocket /relay ══> dialog.js ──> core
 ## Run it
 
 ```bash
-npm test                      # 35 tests: dialog, WebSocket, signatures, a full simulated call, core
+npm test                      # 38 tests: dialog, WebSocket, signatures, a full simulated call, core
 PORT=8790 ALLOW_UNSIGNED=1 npm start   # local only; open http://localhost:8790
 ```
 

@@ -7,9 +7,13 @@ import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 
 
-// Sierra Leone bounding box with a small margin.
-const BBOX = { minLat: 6.8, maxLat: 10.1, minLon: -13.4, maxLon: -10.2 };
-const TYPES = ['HOSPITAL', 'CHC', 'CHP', 'MCHP', 'CLINIC'];
+import { SIERRA_LEONE } from '../src/countries/sierra-leone.js';
+
+// This script reads the GRID3 Sierra Leone column names. Another country's list needs its
+// own column mapping here and its own profile in src/countries/ (see COUNTRIES.md).
+const COUNTRY = SIERRA_LEONE;
+const BBOX = COUNTRY.bbox;
+const TYPES = Object.keys(COUNTRY.types);
 
 export function parseCsv(text) {
   const rows = []; let row = []; let field = ''; let q = false;
@@ -78,10 +82,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (!input) { console.error('usage: build-data.mjs <input.csv> [outDir]'); process.exit(1); }
   const { facilities, report } = clean(parseCsv(readFileSync(input, 'utf8')));
   const payload = {
-    dataset: 'Sierra Leone National Health Facilities Dataset, Version 01',
-    publisher: 'Sierra Leone Ministry of Health and Sanitation (MoHS) and GRID3 (CIESIN, Columbia University)',
-    doi: 'https://doi.org/10.7916/ag19-s334',
-    license: 'CC BY 4.0',
+    country: COUNTRY.code,
+    dataset: COUNTRY.dataset.name,
+    publisher: COUNTRY.dataset.publisher,
+    doi: COUNTRY.dataset.doi,
+    license: COUNTRY.dataset.license,
     count: facilities.length,
     facilities,
   };

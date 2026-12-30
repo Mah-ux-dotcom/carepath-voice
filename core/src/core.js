@@ -1,52 +1,23 @@
-// carepath-core: plain-code facility lookup for Sierra Leone.
+// carepath-core: plain-code health facility lookup, set up per country by a profile
+// (Sierra Leone is the first: src/countries/sierra-leone.js).
 // Facts (which facility, how far, what type) always come from this code and the
 // MoHS + GRID3 dataset, never from a language model. Zero dependencies; runs in
 // browsers and Node 18+.
 
-export const SOURCE_LINE =
-  'Source: Sierra Leone National Health Facilities Dataset v01, MoHS & GRID3 (CC BY 4.0), doi.org/10.7916/ag19-s334. Call ahead: status can change.';
+import { SIERRA_LEONE } from './countries/sierra-leone.js';
 
-export const TYPE_INFO = {
-  HOSPITAL: { rank: 4, label: 'Hospital', about: 'referral level; the place for emergencies, surgery and serious illness' },
-  CHC: { rank: 3, label: 'Community Health Centre (CHC)', about: 'chiefdom-level centre; usually the largest facility below a hospital' },
-  CHP: { rank: 2, label: 'Community Health Post (CHP)', about: 'small post for common illness and referrals' },
-  MCHP: { rank: 1, label: 'Maternal & Child Health Post (MCHP)', about: 'first stop for antenatal care, immunisation and children under five' },
-  CLINIC: { rank: 2, label: 'Clinic', about: 'often private, faith-based or NGO-run' },
-};
+export { SIERRA_LEONE };
 
-// Town names people say -> district in the dataset.
-export const DISTRICT_ALIASES = {
-  freetown: 'Western Area Urban', 'western urban': 'Western Area Urban', 'western area urban': 'Western Area Urban',
-  waterloo: 'Western Area Rural', 'western rural': 'Western Area Rural', 'western area rural': 'Western Area Rural',
-  makeni: 'Bombali', bombali: 'Bombali', koidu: 'Kono', kono: 'Kono', kabala: 'Koinadugu', koinadugu: 'Koinadugu',
-  magburaka: 'Tonkolili', tonkolili: 'Tonkolili', kamakwie: 'Karene', karene: 'Karene', falaba: 'Falaba',
-  bo: 'Bo', kenema: 'Kenema', kailahun: 'Kailahun', pujehun: 'Pujehun', bonthe: 'Bonthe', moyamba: 'Moyamba',
-  kambia: 'Kambia', 'port loko': 'Port Loko', portloko: 'Port Loko',
-};
+// The Sierra Leone profile's values, kept under their old names for existing callers.
+export const SOURCE_LINE = SIERRA_LEONE.sourceLine;
+export const TYPE_INFO = SIERRA_LEONE.types;
+export const DISTRICT_ALIASES = SIERRA_LEONE.districtAliases;
+export const TOWNS = SIERRA_LEONE.towns;
 
-// Approximate centre points of main towns (district headquarters and large towns).
-export const TOWNS = {
-  freetown: { lat: 8.484, lon: -13.234, district: 'Western Area Urban' },
-  waterloo: { lat: 8.339, lon: -13.071, district: 'Western Area Rural' },
-  makeni: { lat: 8.886, lon: -12.044, district: 'Bombali' },
-  bo: { lat: 7.964, lon: -11.739, district: 'Bo' },
-  kenema: { lat: 7.877, lon: -11.190, district: 'Kenema' },
-  koidu: { lat: 8.644, lon: -10.971, district: 'Kono' },
-  kabala: { lat: 9.589, lon: -11.552, district: 'Koinadugu' },
-  'port loko': { lat: 8.767, lon: -12.787, district: 'Port Loko' },
-  lunsar: { lat: 8.684, lon: -12.535, district: 'Port Loko' },
-  magburaka: { lat: 8.723, lon: -11.949, district: 'Tonkolili' },
-  kailahun: { lat: 8.279, lon: -10.573, district: 'Kailahun' },
-  pujehun: { lat: 7.351, lon: -11.721, district: 'Pujehun' },
-  bonthe: { lat: 7.526, lon: -12.505, district: 'Bonthe' },
-  moyamba: { lat: 8.159, lon: -12.433, district: 'Moyamba' },
-  kambia: { lat: 9.126, lon: -12.918, district: 'Kambia' },
-  kamakwie: { lat: 9.497, lon: -12.240, district: 'Karene' },
-};
-
-// Danger signs: any match means "call the emergency number now" comes first.
-// Short, conservative list (WHO/IMCI-style danger signs). English + common Krio.
-const DANGER = [
+// Danger signs in English, shared by every country: any match means "call the emergency
+// number now" comes first. Short, conservative list (WHO/IMCI-style danger signs).
+// Each country profile adds its own local-language signs (localDanger).
+const COMMON_DANGER = [
   /not breath|no de breath|can'?t breathe|cannot breathe|stop(ped)? breath|struggl\w* to breathe/,
   /unconscious|not waking|won'?t wake|no de wake|passed out|collapse/,
   /convuls|seizure|\bfits\b|\bfitting\b|having a fit|(di|de|get) fit (ya|now)|catch\w* fit/,
@@ -58,12 +29,6 @@ const DANGER = [
   /labou?r .*(bleed|fit|convuls|hours)|baby (stuck|not coming)|pregnan\w* .*(bleed|fit|convuls|severe headache)/,
   /accident|hit by (a )?(car|okada|bike)|gunshot|stab/,
   /suicid|kill (my|him|her)self|end (my|his|her) life/,
-  // Krio, as people say it and as speech-to-text may spell it.
-  /(?<!\p{L})(fɔdɔm|fodom|fodɔm|fɔdom)(?!\p{L})/u,
-  /(?<!\p{L})(fit|shek|shake)s? (de|dey|they|di) (ketch|catch|hol|hold)/u,
-  /(?<!\p{L})(blɔd|blod|blood) (de|dey|they) (kam|cam|come|rɔn|run)/u,
-  /(?<!\p{L})(nɔ|no) (de|dey|they) (brɛt|bret|breath|breathe|wek|wake)/u,
-  /(?<!\p{L})(snek|snake) (bit|bite|beat)/u,
 ];
 
 const norm = s => (s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
@@ -76,10 +41,10 @@ export function haversineKm(a, b) {
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
-export function detectEmergency(text) {
+export function detectEmergency(text, country = SIERRA_LEONE) {
   const t = norm(text);
   const raw = (text || '').toLowerCase();
-  return DANGER.some(re => re.test(t) || re.test(raw));
+  return [...COMMON_DANGER, ...(country.localDanger || [])].some(re => re.test(t) || re.test(raw));
 }
 
 export async function sha256Hex(text) {
@@ -97,7 +62,8 @@ export async function loadVerified(jsonText, expectedSha, opts) {
   return createCarePath(JSON.parse(jsonText), { ...opts, sha256: got });
 }
 
-export function createCarePath(data, { emergencyNumber = '112', sha256 = null } = {}) {
+export function createCarePath(data, { country = SIERRA_LEONE, emergencyNumber = country.emergencyNumber, sha256 = null } = {}) {
+  const TYPE_INFO = country.types, DISTRICT_ALIASES = country.districtAliases || {}, TOWNS = country.towns || {}, SOURCE_LINE = country.sourceLine;
   const facilities = (data.facilities || data).map(f => ({ ...f, _n: norm(`${f.name} ${f.community}`) }));
   const districts = [...new Set(facilities.map(f => f.district))].sort();
 
@@ -189,7 +155,7 @@ export function createCarePath(data, { emergencyNumber = '112', sha256 = null } 
   }
 
   return { nearest, search, matchDistrict, locate, describe, emergencyAnswer, filterFacilities: f => filterFacilities(f).map(strip),
-    districts, centroids, emergencyNumber, sourceInfo, detectEmergency };
+    districts, centroids, emergencyNumber, sourceInfo, detectEmergency: text => detectEmergency(text, country), country, source: SOURCE_LINE };
 }
 
 // Community names that are also everyday words must not be treated as places.
