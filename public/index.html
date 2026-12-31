@@ -115,7 +115,7 @@
     }
     async function loadLog() {
       const { log } = await fetch("/api/log").then(r => r.json());
-      const rows = log.slice(0, 12).map(e => { const tr = document.createElement("tr"); const a = document.createElement("td"); a.textContent = `${new Date(e.at).toISOString().slice(11, 19)} · ${e.kind} · ${e.caller}`; const b = document.createElement("td"); b.textContent = (e.said ? `“${e.said}” → ` : "") + e.reply; tr.append(a, b); return tr; });
+      const rows = log.slice(0, 12).map(e => { const tr = document.createElement("tr"); const a = document.createElement("td"); a.textContent = `${new Date(e.at).toISOString().slice(11, 19)} · ${e.kind} · ${e.caller}`; const b = document.createElement("td"); b.textContent = (e.said ? `“${e.said}” → ` : "") + e.reply + (e.ms != null ? ` · answered in ${e.ms} ms` : ""); tr.append(a, b); return tr; });
       document.getElementById("log").replaceChildren(...rows);
     }
     for (const t of document.querySelectorAll(".tab")) t.addEventListener("click", () => {

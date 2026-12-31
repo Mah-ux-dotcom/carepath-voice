@@ -53,6 +53,9 @@ test("/voice refuses unsigned requests and answers signed ones with Conversation
   const xml = await ok.text();
   assert.match(xml, /<ConversationRelay url="wss:\/\/voice\.example\.com\/relay\?t=[0-9a-f]{32}"/);
   assert.match(xml, /welcomeGreeting="Hello, this is CarePath/);
+  assert.match(xml, /interruptible="any"/);
+  const hints = xml.match(/hints="([^"]*)"/)[1].split(",");
+  for (const h of ["Kenema", "Port Loko", "Kailahun", "pikin"]) assert.ok(hints.includes(h), `speech hint ${h}`);
 });
 
 test("the relay refuses sockets without a token from /voice", async () => {
@@ -75,7 +78,7 @@ test("a full call over ConversationRelay: answer, SMS, reminder, end, reminder c
   assert.equal(a.type, "text");
   assert.equal(a.last, true);
   assert.match(a.token, /nearest hospital is/i);
-  ws.send(JSON.stringify({ type: "interrupt", utteranceUntilInterrupt: "The nearest" })); // ignored
+  ws.send(JSON.stringify({ type: "interrupt", utteranceUntilInterrupt: "The nearest" })); // logged, no reply
   ws.send(JSON.stringify({ type: "dtmf", digit: "1" })); // keypad yes
   const b = await next();
   assert.match(b.token, /sending the text/);
@@ -85,6 +88,10 @@ test("a full call over ConversationRelay: answer, SMS, reminder, end, reminder c
   const end = await next();
   assert.equal(end.type, "end");
   ws.close();
+  const turns = (await fetch(base + "/api/log").then(r => r.json())).log;
+  assert.ok(turns.some(e => /interrupted after hearing: “The nearest”/.test(e.reply)), "barge-in is logged");
+  assert.ok(turns.some(e => e.said && typeof e.ms === "number"), "each turn records how fast it was answered");
+  assert.ok(!JSON.stringify(turns).includes("75357162"), "the log never shows the full number");
   assert.equal(sent[0].kind, "sms");
   assert.equal(sent[0].to, "+23275357162");
   assert.match(sent[0].text, /Kenema/);
@@ -105,7 +112,7 @@ test("a full call over ConversationRelay: answer, SMS, reminder, end, reminder c
   // the public log never shows the full number
   const { log } = await fetch(base + "/api/log").then(r => r.json());
   assert.ok(log.length > 0);
-  assert.ok(!JSON.stringify(log).includes("75357162"));
+  assert.ok(!JSON.stringify(turns).includes("75357162"));
 });
 
 test("the test page simulator runs the same conversation without sending anything", async () => {

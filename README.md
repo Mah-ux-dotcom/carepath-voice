@@ -27,6 +27,10 @@ Most people in Sierra Leone have a basic mobile phone. Far fewer have a smartpho
   - Yes and no: "ehe", "ɔya" and "nɔ".
 
   The optional AI helper is told to expect Krio mixes too. Replies are in plain English.
+- **Tuned for real calls.**
+  - *Speech hints:* every call passes Sierra Leone's towns, districts and common Krio words ("pikin", "belle") to ConversationRelay as speech-recognition hints. Without them, speech-to-text often mishears names like "Kailahun" or "Port Loko".
+  - *Barge-in:* callers can talk over the line at any point (`interruptible="any"`). The test page log shows how much they heard before they cut in.
+  - *Speed:* every turn records how long the server took to answer, shown on the test page as "answered in … ms". Rules answer in a few milliseconds, and the optional language model is only asked when the rules can't find a place.
 - **Keypad fallback.** 1 means yes and 2 means no.
 - **WhatsApp too.** WhatsApp is where most people in Sierra Leone already are. The same server answers WhatsApp (and plain SMS) messages at `/whatsapp`, with the same understanding and the same data. Replies are short and written, with a map link, so there's nothing to text afterwards. An emergency still comes first. The test page has a **Phone call / WhatsApp** switch so you can try both.
 - **Honest about limits.** The line never diagnoses, never suggests medicines, and never claims services or opening hours, because the list doesn't include them. Every distance is described as a straight line.

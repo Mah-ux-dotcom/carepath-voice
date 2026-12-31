@@ -21,6 +21,18 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; ch
  * Build the app. Everything external is injectable so tests run without Twilio or an LLM.
  * @param {{env?: NodeJS.ProcessEnv, twilio?: any, llm?: any, now?: () => Date}} [opts]
  */
+// Common Krio words callers use for needs; facility type words help too.
+const KRIO_HINTS = ["pikin", "belle", "sik", "ɔspitul", "MCHP", "CHP", "CHC", "vaccine", "pregnant", "ehe", "ɔya"];
+
+/** Town, district and Krio words for ConversationRelay's speech hints, proper nouns capitalised. */
+export function speechHintsFor(engine) {
+  const cap = s => s.replace(/\b\p{L}/gu, c => c.toUpperCase());
+  const towns = Object.keys(engine.country?.towns || {}).map(cap);
+  const districts = Array.isArray(engine.districts) ? engine.districts : Object.keys(engine.centroids || {});
+  const local = engine.country?.code === "SL" ? KRIO_HINTS : [];
+  return [...new Set([...towns, ...districts, ...local])].slice(0, 120);
+}
+
 export async function createApp(opts = {}) {
   const env = opts.env || process.env;
   const now = opts.now || (() => new Date());
@@ -33,6 +45,9 @@ export async function createApp(opts = {}) {
   const dataDir = env.VOICE_DATA || join(ROOT, "var");
   const publicUrl = (env.PUBLIC_URL || "").replace(/\/$/, "");
   const allowUnsigned = env.ALLOW_UNSIGNED === "1";
+
+  // Place names and local words help speech-to-text hear "Kailahun" or "pikin" correctly.
+  const speechHints = speechHintsFor(engine);
 
   /** Recent turns for the test page. Phone numbers are masked; nothing is written to disk. */
   const log = [];
@@ -137,7 +152,7 @@ export async function createApp(opts = {}) {
         const host = publicUrl ? new URL(publicUrl).host : req.headers.host;
         const wsUrl = `wss://${host}/relay?t=${newToken()}`;
         record({ kind: "call", caller: mask(params.From), reply: "Call connected." });
-        return send(res, 200, "text/xml", relayTwiml({ wsUrl, greeting: GREETING }));
+        return send(res, 200, "text/xml", relayTwiml({ wsUrl, greeting: GREETING, hints: speechHints }));
       }
 
       if (url.pathname === "/whatsapp" && req.method === "POST") {
@@ -179,8 +194,9 @@ export async function createApp(opts = {}) {
         }
         sim.at = Date.now();
         const text = String(data.text || "").slice(0, 400);
+        const started = Date.now();
         const out = await sim.dialog.hear(text);
-        record({ kind: "test page", caller: "web", said: text, reply: out.say });
+        record({ kind: "test page", caller: "web", said: text, reply: out.say, ms: Date.now() - started });
         // The simulator shows the SMS and reminder instead of sending them.
         return json(res, 200, out);
       }
@@ -214,10 +230,18 @@ export async function createApp(opts = {}) {
       let text = null;
       if (msg.type === "prompt" && msg.last !== false) text = msg.voicePrompt;
       if (msg.type === "dtmf") text = msg.digit === "1" ? "yes" : msg.digit === "2" ? "no" : null;
-      if (text == null) return; // interrupts, errors and partial prompts need no reply
+      if (msg.type === "interrupt") {
+        // The caller spoke over the line. ConversationRelay has already stopped speaking;
+        // log how much they heard so the test page shows barge-in working.
+        const heard = String(msg.utteranceUntilInterrupt || "").trim();
+        record({ kind: "call", caller: mask(phone), reply: heard ? `Caller interrupted after hearing: “${heard.slice(-80)}”` : "Caller interrupted." });
+        return;
+      }
+      if (text == null) return; // errors and partial prompts need no reply
       busy = busy.then(async () => {
+        const started = Date.now();
         const out = await dialog.hear(text);
-        record({ kind: "call", caller: mask(phone), said: text, reply: out.say });
+        record({ kind: "call", caller: mask(phone), said: text, reply: out.say, ms: Date.now() - started });
         if (out.say) ws.send({ type: "text", token: out.say, last: true });
         await act(out.actions, phone, "call");
         if (out.actions.some(a => a.type === "end")) {

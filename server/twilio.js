@@ -30,8 +30,9 @@ export function xmlEscape(s) {
 }
 
 /** The TwiML that hands the call to ConversationRelay. */
-export function relayTwiml({ wsUrl, greeting, language = "en-US" }) {
-  return `<?xml version="1.0" encoding="UTF-8"?><Response><Connect><ConversationRelay url="${xmlEscape(wsUrl)}" welcomeGreeting="${xmlEscape(greeting)}" language="${language}" interruptible="true" dtmfDetection="true" /></Connect></Response>`;
+export function relayTwiml({ wsUrl, greeting, language = "en-US", hints = [] }) {
+  const h = hints.length ? ` hints="${xmlEscape(hints.join(","))}"` : "";
+  return `<?xml version="1.0" encoding="UTF-8"?><Response><Connect><ConversationRelay url="${xmlEscape(wsUrl)}" welcomeGreeting="${xmlEscape(greeting)}" language="${language}" interruptible="any" dtmfDetection="true"${h} /></Connect></Response>`;
 }
 
 export function sayTwiml(text) {
