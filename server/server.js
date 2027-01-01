@@ -5,7 +5,7 @@ import http from "node:http";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join, extname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { randomBytes } from "node:crypto";
 import { loadVerified } from "../core/src/core.js";
 import { createDialog, GREETING, CHAT_GREETING, EMERGENCY_NUMBER } from "./dialog.js";
@@ -255,7 +255,7 @@ export async function createApp(opts = {}) {
   return { server, engine, log, reminders: () => reminders, runDueReminders, twilio, tokens: { newToken } };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const app = await createApp();
   const port = Number(process.env.PORT || 8790);
   app.server.listen(port, () => console.log(`CarePath Voice on http://localhost:${port} (Twilio ${app.twilio.live ? "live" : "dry run"})`));
